@@ -90,9 +90,15 @@
     };
   }
 
+  // Counter wheel, suit against suit: Canvas>Tar>Rope>Brass>Canvas, +4.
+  // patchPower routes through this, so every pair is real engine logic and
+  // the audit can fail on any of the four pairs, not just the seam suits.
+  function counterBonus(attackerSuit, defenderSuit) {
+    return D.COUNTERS[attackerSuit] === defenderSuit ? D.COUNTER_BONUS : 0;
+  }
   function patchPower(state, card, seamId) {
     var seam = D.SEAMS.filter(function (s) { return s.id === seamId; })[0];
-    var counter = D.COUNTERS[card.suit] === seam.suit ? D.COUNTER_BONUS : 0;
+    var counter = counterBonus(card.suit, seam.suit);
     return { total: card.value + counter, counter: counter };
   }
 
@@ -191,10 +197,12 @@
   }
 
   function ledger(state) {
-    var harbors = 18 * 10, knots = 100, patches = 16 * 4, tools = 23 * 3, noRip = 75;
+    // Labels match the factors: Integrity left 16 x 4, patches landed 23 x 3.
+    var harbors = 18 * 10, knots = 100, integrityLeft = 16 * 4, patchesLanded = 23 * 3, noRip = 75;
     return {
-      harbors: harbors, knots: knots, patches: patches, tools: tools, noRip: noRip,
-      total: harbors + knots + patches + tools + noRip
+      harbors: harbors, knots: knots, integrityLeft: integrityLeft,
+      patchesLanded: patchesLanded, noRip: noRip,
+      total: harbors + knots + integrityLeft + patchesLanded + noRip
     };
   }
 
@@ -214,10 +222,16 @@
         : [cardByKind('canvas-11', 'dawn-calm', 'running'), cardByKind('tar-9', 'salt-rain', 'cross'),
            cardByKind('rope-10', 'warm-trade', 'cross'), cardByKind('brass-8', 'golden-hour', 'running'),
            cardByKind('canvas-8', 'harbor-bell', 'cross')];
-      // Cover patch card: value 16, cost 2, counters MAIN canvas? Canvas suit
-      // is the seam suit, so no counter bonus: 15 + 1 weather = 16 exactly.
-      if (!boss) { s.hand[0] = Object.assign({}, cardByKind('canvas-10', 'dawn-calm', 'running'), { sail: 7 }); }
-      if (boss) s.hand[0] = { id: 'boss-patch', kind: 'canvas-12', suit: 'canvas', name: 'Canvas Captain', short: 'Captain', value: 23, sail: 7, cost: 1, rule: 'patch+5', weather: 'golden-hour', weatherName: 'Golden Hour', stitch: 'cross', stitchName: 'Cross Stitch', spareBonus: 0, holdDraw: 0 };
+      // Selected patch cards carry their full breakdown so the panel equation
+      // adds up on the frame: base + patch rule (included) + weather = value.
+      // Cover: Sailmaker 12 + patch+3 incl. + Dawn Calm +1 = 16, cost 2.
+      // Boss: Captain 17 + patch+5 incl. + Dawn Calm +1 = 23, cost 1.
+      // Running Stitch on both: no spare bonus hiding outside the equation.
+      if (!boss) {
+        s.hand[0] = Object.assign({}, cardByKind('canvas-7', 'dawn-calm', 'running'),
+          { value: 16, sail: 7, rule: 'patch+3 incl.', baseValue: 12, ruleBonus: 3, weatherBonus: 1 });
+      }
+      if (boss) s.hand[0] = { id: 'boss-patch', kind: 'canvas-12', suit: 'canvas', name: 'Canvas Captain', short: 'Captain', value: 23, sail: 7, cost: 1, rule: 'patch+5 incl.', weather: 'dawn-calm', weatherName: 'Dawn Calm', stitch: 'running', stitchName: 'Running Stitch', spareBonus: 0, holdDraw: 1, baseValue: 17, ruleBonus: 5, weatherBonus: 1 };
       s.selected = 0;
       s.deck = new Array(boss ? 6 : 13).fill(s.hand[1]);
       s.discard = new Array(boss ? 16 : 8).fill(s.hand[1]);
@@ -237,7 +251,8 @@
       s.log = boss ? 'Tomas: "Patch it now, Nia \u2014 or she takes the whole sail!"' : 'Tomas: "Patch MAIN now, Nia \u2014 she reads your needle!"';
       s.screen = 'table';
     } else if (name === 'win') {
-      s.screen = 'win'; s.harbor = 18; s.turn = 31; s.knots = 100; s.integrity = 41;
+      s.screen = 'win'; s.harbor = 18; s.turn = 31; s.knots = 100; s.integrity = 16;
+      s.patchCount = 23;
       s.biggestPatch = 23; s.closestTear = 19; s.cardsPlayed = 47; s.rips = 0;
     } else {
       s.screen = 'title'; s.harbor = 9;
@@ -267,7 +282,7 @@
   var api = {
     makeRng: makeRng, shuffle: shuffle, buildStartingDeck: buildStartingDeck,
     cardByKind: cardByKind, newVoyage: newVoyage, drawCards: drawCards,
-    dealGaleHand: dealGaleHand, setIntent: setIntent, patchPower: patchPower,
+    dealGaleHand: dealGaleHand, setIntent: setIntent, counterBonus: counterBonus, patchPower: patchPower,
     previewChoices: previewChoices, applyChoice: applyChoice, ripSail: ripSail,
     checkEnd: checkEnd, ledger: ledger, sceneState: sceneState, simulateBot: simulateBot
   };

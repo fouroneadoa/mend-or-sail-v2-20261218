@@ -44,13 +44,30 @@ check('boss SAIL knots 91->100 but rip integrity 11-22=-11 shown as 11-18=-7 pre
 check('boss REEF knots 91->85', bp.reef.knots, 85);
 check('boss gale hand 3', boss.galeHand.length, 3);
 
-// Win ledger
-const led = E.ledger(E.sceneState('win'));
-check('ledger 488 = 180+100+64+69+75', [led.total, led.harbors, led.knots, led.patches, led.tools, led.noRip], [488, 180, 100, 64, 69, 75]);
+// Selected-card breakdowns printed on the panel must sum to the card value
+const cc = cover.hand[0], bc = boss.hand[0];
+check('cover Sailmaker 12+3 patch incl.+1 dawn=16', [cc.short, cc.baseValue + cc.ruleBonus + cc.weatherBonus, cc.value, cc.rule], ['Sailmaker', 16, 16, 'patch+3 incl.']);
+check('boss Captain 17+5 patch incl.+1 dawn=23', [bc.short, bc.baseValue + bc.ruleBonus + bc.weatherBonus, bc.value, bc.rule], ['Captain', 23, 23, 'patch+5 incl.']);
+check('cover panel 12+3+1-14=+2, integrity 34->36', [cc.baseValue + cc.ruleBonus + cc.weatherBonus - cp.tear, cp.patch.integrity], [2, 36]);
+check('boss panel 17+5+1-18=+5, integrity 11->16', [bc.baseValue + bc.ruleBonus + bc.weatherBonus - bp.tear, bp.patch.integrity], [5, 16]);
 
-// Counter wheel
-check('counter Canvas>Tar +4', E.patchPower(cover, { suit: 'canvas', value: 10 }, 'fore').counter, 0);
-check('counter Rope>Brass +4', E.patchPower(cover, { suit: 'rope', value: 10 }, 'mizzen').counter, 4);
+// Win ledger: labels match factors, total unchanged
+const win = E.sceneState('win');
+const led = E.ledger(win);
+check('ledger 488 = 180+100+64+69+75', [led.total, led.harbors, led.knots, led.integrityLeft, led.patchesLanded, led.noRip], [488, 180, 100, 64, 69, 75]);
+check('ledger factors: integrity left 16x4=64, patches landed 23x3=69', [win.integrity, win.patchCount, led.integrityLeft, led.patchesLanded], [16, 23, 64, 69]);
+
+// Counter wheel: ALL four pairs must really pay +4 (fail if any is 0),
+// reverse/non-pairs pay 0, and the three seam-realizable pairs route
+// through patchPower (fore=rope, main=canvas, mizzen=brass).
+for (const [atk, def] of [['canvas', 'tar'], ['tar', 'rope'], ['rope', 'brass'], ['brass', 'canvas']]) {
+  check(`counter ${atk}>${def} +4`, E.counterBonus(atk, def), 4);
+  check(`counter ${def}>${atk} +0 (reverse)`, E.counterBonus(def, atk), 0);
+}
+check('patchPower tar vs fore(rope) +4', E.patchPower(cover, { suit: 'tar', value: 10 }, 'fore'), { total: 14, counter: 4 });
+check('patchPower brass vs main(canvas) +4', E.patchPower(cover, { suit: 'brass', value: 10 }, 'main'), { total: 14, counter: 4 });
+check('patchPower rope vs mizzen(brass) +4', E.patchPower(cover, { suit: 'rope', value: 10 }, 'mizzen'), { total: 14, counter: 4 });
+check('patchPower canvas vs main(canvas) +0', E.patchPower(cover, { suit: 'canvas', value: 10 }, 'main'), { total: 10, counter: 0 });
 
 // Bots: greedy wins, reckless loses, through the real rules
 for (const seed of [7, 18, 42]) {

@@ -70,7 +70,9 @@
     var boss = s.harbor >= 18;
     var buttons = [
       { id: 'patch', key: 'Q', title: '1 PATCH', color: A.TEAL,
-        lines: [p.patch.power + ' - ' + p.tear + ' = +' + Math.max(0, p.patch.spare) + ' spare',
+        lines: [(card.baseValue != null
+            ? card.baseValue + '+' + card.ruleBonus + '+' + card.weatherBonus
+            : p.patch.power) + ' - ' + p.tear + ' = +' + Math.max(0, p.patch.spare) + ' spare',
           'Integrity ' + s.integrity + '->' + p.patch.integrity + ', Thread ' + s.thread + '->' + Math.max(0, p.patch.thread)] },
       { id: 'sail', key: 'W', title: '2 SAIL ON', color: '#8a5a12',
         lines: boss ? ['Knots ' + s.knots + '->' + p.sail.knots + ', rip first',
@@ -203,7 +205,8 @@
     A.panel(ctx, 544, 170, 724, 160, '#fff3cf');
     A.txt(ctx, 'THE ROUTE \u2014 8 of 18 harbors stamped', 560, 192, 18, A.INK, 'left', 900);
     D.HARBORS.forEach(function (harbor, i) {
-      var hx = 566 + (i % 9) * 78, hy = 216 + Math.floor(i / 9) * 48;
+      // Padded grid: first-column label (Brassgate) clears the panel's left edge.
+      var hx = 590 + (i % 9) * 75, hy = 216 + Math.floor(i / 9) * 48;
       ctx.fillStyle = i < 8 ? A.TEAL : (i === 8 ? A.RED : '#e5d9bd');
       ctx.beginPath(); ctx.arc(hx, hy, 15, 0, 7); ctx.fill();
       ctx.strokeStyle = A.INK; ctx.lineWidth = 2; ctx.stroke();
@@ -237,7 +240,7 @@
     A.panel(ctx, 12, 450, 560, 292, A.PAPER);
     A.txt(ctx, 'ROUTE HOME \u2014 18 of 18 stamped', 28, 474, 19, A.INK, 'left', 900);
     D.HARBORS.forEach(function (harbor, i) {
-      var hx = 48 + (i % 9) * 60, hy = 508 + Math.floor(i / 9) * 56;
+      var hx = 56 + (i % 9) * 58, hy = 508 + Math.floor(i / 9) * 56;
       ctx.fillStyle = A.TEAL; ctx.beginPath(); ctx.arc(hx, hy, 16, 0, 7); ctx.fill();
       ctx.strokeStyle = A.INK; ctx.lineWidth = 2; ctx.stroke();
       A.txt(ctx, '\u2713', hx, hy + 1, 15, '#fff', 'center', 900);
@@ -256,7 +259,7 @@
     A.txt(ctx, 'VOYAGE LEDGER', 600, 108, 20, A.INK, 'left', 900);
     var lines = [
       ['18 harbors x 10', led.harbors], ['100 Knots home', led.knots],
-      ['16 patches x 4', led.patches], ['23 tools kept x 3', led.tools],
+      ['Integrity left 16 x 4', led.integrityLeft], ['Patches landed 23 x 3', led.patchesLanded],
       ['No-rip bonus', led.noRip]
     ];
     lines.forEach(function (line, i) {
@@ -266,7 +269,7 @@
     });
     ctx.strokeStyle = A.INK; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(600, 306); ctx.lineTo(1252, 306); ctx.stroke();
-    A.txt(ctx, led.harbors + ' + ' + led.knots + ' + ' + led.patches + ' + ' + led.tools + ' + ' + led.noRip + ' = ' + led.total, 926, 326, 22, A.INK, 'center', 900);
+    A.txt(ctx, led.harbors + ' + ' + led.knots + ' + ' + led.integrityLeft + ' + ' + led.patchesLanded + ' + ' + led.noRip + ' = ' + led.total, 926, 326, 22, A.INK, 'center', 900);
     // All 36 tools, named with their rule.
     A.panel(ctx, 584, 346, 684, 330, '#fff3cf');
     A.txt(ctx, '36 TOOLS \u2014 one numeric rule each', 600, 368, 18, A.INK, 'left', 900);
